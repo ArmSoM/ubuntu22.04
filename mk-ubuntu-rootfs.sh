@@ -158,6 +158,9 @@ fi
 
 # overlay folder
 sudo cp -rpf overlay/* $TARGET_ROOTFS_DIR/
+if [ "$SOC/$ARCH/${TARGET%-full}" = rk3528/arm64/xfce ]; then
+    sudo cp -R overlay-rk3528-utgard-450-xfce/. "$TARGET_ROOTFS_DIR/"
+fi
 
 # overlay-firmware folder
 sudo cp -rpf overlay-firmware/* $TARGET_ROOTFS_DIR/
