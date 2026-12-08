@@ -217,6 +217,7 @@ chmod +x /etc/rc.local
 
 export DEBIAN_FRONTEND=noninteractive
 export APT_INSTALL="apt-get install -fy --allow-downgrades"
+apt-get install -y alsa-utils alsa-ucm-conf || exit 1
 
 echo -e "\033[47;36m ---------- armsom -------- \033[0m"
 apt purge initramfs-tools -y
