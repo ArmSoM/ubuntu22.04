@@ -37,7 +37,8 @@ fi
 
 TARGET_ROOTFS_DIR="binary"
 
-sudo rm -rf $TARGET_ROOTFS_DIR/
+./ch-mount.sh --check "$TARGET_ROOTFS_DIR" || exit 1
+sudo rm -rf -- "$TARGET_ROOTFS_DIR"
 
 if [ ! -d $TARGET_ROOTFS_DIR ] ; then
     sudo mkdir -p $TARGET_ROOTFS_DIR

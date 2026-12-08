@@ -125,13 +125,14 @@ if [ ! -e ubuntu-base-"$TARGET"-$ARCH-*.tar.gz ]; then
 fi
 
 finish() {
-    sudo umount $TARGET_ROOTFS_DIR/dev
+    ./ch-mount.sh -u "$TARGET_ROOTFS_DIR" || true
     exit -1
 }
 trap finish ERR
 
 echo -e "\033[47;36m Extract image \033[0m"
-sudo rm -rf $TARGET_ROOTFS_DIR
+./ch-mount.sh --check "$TARGET_ROOTFS_DIR" || exit 1
+sudo rm -rf -- "$TARGET_ROOTFS_DIR"
 sudo tar -xpf ubuntu-base-$TARGET-$ARCH-*.tar.gz
 
 # packages folder
@@ -411,6 +412,6 @@ rm -rf /root/.bash_history
 
 EOF
 
-./ch-mount.sh -u $TARGET_ROOTFS_DIR
+./ch-mount.sh -u "$TARGET_ROOTFS_DIR" || exit 1
 
 source ./mk-image.sh 
