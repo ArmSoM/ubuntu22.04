@@ -12,7 +12,7 @@ set +e
 # Uncomment below to see more logs
 # set -x
 
-. $(dirname $0)/disk-helper
+. "$(dirname "$0")/disk-helper" || exit 1
 
 LOGFILE=/tmp/resize-all.log
 
@@ -38,24 +38,86 @@ do_part()
 	remount_part $MOUNTED_RO_RW
 }
 
+resize_rootfs()
+{
+	[ ! -f /.fixed ] || {
+		echo "Root filesystem resize disabled by /.fixed"
+		return 0
+	}
+
+	# Query both the mount and filesystem options after systemd's root remount.
+	if ! options=$(findmnt -kn -o VFS-OPTIONS,FS-OPTIONS --mountpoint /); then
+		echo "Cannot read root filesystem mount options" >&2
+		return 1
+	fi
+	read -r mount_options filesystem_options <<EOF
+$options
+EOF
+	case ",$mount_options," in
+		*,rw,*) ;;
+		*) echo "Root mount is not writable" >&2; return 1 ;;
+	esac
+	case ",$filesystem_options," in
+		*,rw,*) ;;
+		*) echo "Root filesystem is not writable" >&2; return 1 ;;
+	esac
+
+	if ! devnum=$(mountpoint -d /) ||
+	   ! expected=$(printf '%x:%x' "${devnum%:*}" "${devnum#*:}"); then
+		echo "Cannot determine the root block device number" >&2
+		return 1
+	fi
+
+	# The kernel provides DEVNAME before udev finishes creating /dev/block links.
+	for attempt in 1 2 3 4 5; do
+		name=$(sed -n 's/^DEVNAME=//p' "/sys/dev/block/$devnum/uevent" 2>/dev/null)
+		device="/dev/$name"
+		if [ -n "$name" ] && [ -b "$device" ] &&
+		   [ "$(stat -Lc '%t:%T' "$device")" = "$expected" ]; then
+			echo "Resizing root filesystem on $device"
+			resize2fs "$device"
+			return $?
+		fi
+		[ "$attempt" = 5 ] || sleep 1
+	done
+	echo "Root block device $devnum is unavailable" >&2
+	return 1
+}
+
 resize_all()
 {
 	echo "Will now resize all partitions in /proc/mounts"
 
-	while read LINE;do
-		do_part $LINE
+	root_status=0
+	while read -r dev mount_point fstype opts rest; do
+		if [ "$mount_point" = / ] && [ "$fstype" = ext4 ]; then
+			resize_rootfs || root_status=$?
+		else
+			do_part "$dev" "$mount_point" "$fstype" "$opts"
+		fi
 	done < /proc/mounts
+	return "$root_status"
+}
+
+run_resize()
+{
+	if { resize_all >&3 2>&1; resize_status=$?; } 3>"$LOGFILE"; then
+		cat "$LOGFILE"
+		echo "Log saved to $LOGFILE"
+		return "$resize_status"
+	fi
+
+	echo "Cannot write $LOGFILE; using standard output" >&2
+	resize_all
 }
 
 case "$1" in
 	start|"")
-		resize_all 2>&1 | tee $LOGFILE
-		echo "Log saved to $LOGFILE"
+		run_resize
+		exit $?
 		;;
 	*)
 		echo "Usage: resize-helper start" >&2
 		exit 3
 		;;
 esac
-
-:
