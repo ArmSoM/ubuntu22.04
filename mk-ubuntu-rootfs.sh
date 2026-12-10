@@ -329,6 +329,21 @@ fi
 
 apt autoremove -y
 
+# Backport the xfsettingsd X11 deadlock fix to Jammy XFCE.
+if [[ "$ARCH" == "arm64" && ( "$TARGET" == "xfce" || "$TARGET" == "xfce-full" ) ]]; then
+    xfce_settings_version=4.16.2-1ubuntu2.22.04.1+armsom1
+    xfce_settings_deb="/packages/xfce-xsettings/xfce4-settings_\${xfce_settings_version}_arm64.deb"
+    apt-get install -y --no-install-recommends "\$xfce_settings_deb" || exit 1
+    xfce_settings_installed=\$(dpkg-query -W -f='\${Version} \${Status}' xfce4-settings) || exit 1
+    if [ "\$xfce_settings_installed" != "\$xfce_settings_version install ok installed" ]; then
+        echo "Failed to verify the Jammy xfce4-settings backport" >&2
+        exit 1
+    fi
+    xfce_settings_hash=\$(sha256sum "\$xfce_settings_deb") || exit 1
+    mkdir -p /var/lib/armsom || exit 1
+    printf '%s\n' "\${xfce_settings_hash%% *}" > /var/lib/armsom/xfce-xsettings.sha256 || exit 1
+fi
+
 # ArmSoM server images: expose the local text login on the display.
 # This block runs inside the image chroot, never on the build host.
 if [ "$TARGET" = server ]; then
