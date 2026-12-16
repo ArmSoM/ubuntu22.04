@@ -264,11 +264,18 @@ if [[ "$TARGET" == "gnome" ||  "$TARGET" == "xfce" || "$TARGET" == "gnome-full" 
     \${APT_INSTALL} /packages/mpp/*
     \${APT_INSTALL} /packages/gst-rkmpp/*.deb
     \${APT_INSTALL} /packages/gstreamer/*.deb
+    if [ "$SOC/$ARCH" = rk3576/arm64 ]; then
+        \${APT_INSTALL} gstreamer1.0-plugins-good gstreamer1.0-x || exit 1
+    fi
 elif [ "$TARGET" == "server" ]; then
     echo -e "\033[47;36m ------ Setup Video---------- \033[0m"
     \${APT_INSTALL} /packages/mpp/*
     \${APT_INSTALL} /packages/gst-rkmpp/*.deb
     \${APT_INSTALL} v4l-utils || exit 1
+    if [ "$SOC/$ARCH" = rk3576/arm64 ]; then
+        # Headless SC132GS capture, JPEG and H.264/MP4 recording.
+        \${APT_INSTALL} gstreamer1.0-tools gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-bad || exit 1
+    fi
 fi
 
 if [[ "$TARGET" == "gnome" || "$TARGET" == "gnome-full" ]]; then
