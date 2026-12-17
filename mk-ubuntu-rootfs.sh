@@ -377,6 +377,28 @@ printf '%s\n' '[Time]' 'NTP=ntp.aliyun.com time.cloudflare.com ntp.ubuntu.com' \
 ln -snf /usr/share/zoneinfo/Asia/Shanghai /etc/localtime
 printf '%s\n' Asia/Shanghai > /etc/timezone
 
+# The unified CLI is shared by Jammy desktop and Server. The GUI adapter is Debian-only.
+if [[ "$ISP/$ARCH" == rkaiq_rk3576/arm64 || "$ISP/$ARCH" == rkaiq_rk3588/arm64 ]]; then
+    camera_soc=${ISP#rkaiq_}
+    camera_debs=(/packages/camera/\${camera_soc^^}/armsom-camera_*_arm64.deb)
+    if [[ \${#camera_debs[@]} != 1 || ! -f "\${camera_debs[0]}" ]]; then
+        echo "Expected one armsom-camera package for \$camera_soc" >&2
+        exit 1
+    fi
+    # The RK MPP plugin needs GStreamer 1.22. Jammy Server ships 1.20.
+    apt-get install -y --no-remove --no-install-recommends "\${camera_debs[0]}" \
+        /packages/gstreamer/libgstreamer1.0-0_*.deb /packages/gstreamer/gstreamer1.0-tools_*.deb \
+        /packages/gstreamer/gir1.2-gstreamer-1.0_*.deb /packages/mpp/librockchip-mpp1_*.deb \
+        /packages/gst-rkmpp/gstreamer1.0-rockchip1_*.deb || exit 1
+    # Check the plugin ABI without caching the build host's lack of an MPP encoder.
+    GST_PLUGIN_SYSTEM_PATH_1_0= GST_REGISTRY=/packages/camera-registry.bin \
+        gst-inspect-1.0 /usr/lib/aarch64-linux-gnu/gstreamer-1.0/libgstrockchipmpp.so \
+        > /packages/camera-mpp.log 2>&1 || { cat /packages/camera-mpp.log >&2; exit 1; }
+    camera_hash=\$(sha256sum "\${camera_debs[0]}") || exit 1
+    mkdir -p /var/lib/armsom || exit 1
+    printf '%s\n' "\${camera_hash%% *}" > /var/lib/armsom/camera-packages.sha256 || exit 1
+fi
+
 # The vendor packages above are installed locally; keep remote feeds opt-in.
 for source in /etc/apt/sources.list.d/embedfire-lbc.list /etc/apt/sources.list.d/embedfire-$MIRROR.list; do
     [ ! -f "\$source" ] || mv "\$source" "\$source.disabled"
