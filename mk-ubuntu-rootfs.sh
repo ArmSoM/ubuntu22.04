@@ -83,10 +83,7 @@ rootfs_stage_packages
 
 # overlay folder
 sudo cp -rpf overlay/* "$TARGET_ROOTFS_DIR/"
-if [[ "$TARGET" == "gnome" || "$TARGET" == "gnome-full" ]]; then
-    sudo install -D -m 0644 ../device/rockchip/common/data/armsom-gnome/90_armsom-power.gschema.override \
-        "$TARGET_ROOTFS_DIR/usr/share/glib-2.0/schemas/90_armsom-power.gschema.override"
-fi
+sudo bash "$ROOTFS_DATA/armsom-wallpaper/install.sh" "$TARGET_ROOTFS_DIR" "$TARGET"
 if [ "$SOC/$ARCH/${TARGET%-full}" = rk3528/arm64/xfce ]; then
     sudo cp -R overlay-rk3528-utgard-450-xfce/. "$TARGET_ROOTFS_DIR/"
 fi

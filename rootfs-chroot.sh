@@ -33,13 +33,11 @@ install_packages dialog toilet u-boot-tools edid-decode logrotate fdisk
 if [[ "$TARGET" == "gnome" || "$TARGET" == "gnome-full" ]]; then
     install_packages gdisk blueman
     glib-compile-schemas /usr/share/glib-2.0/schemas || exit 1
-    #Desktop background picture
-    ln -sf /usr/share/xfce4/backdrops/armsom-wallpaper.png /usr/share/backgrounds/warty-final-ubuntu.png
+    ln -sf /usr/share/backgrounds/armsom/landscape.png /usr/share/backgrounds/warty-final-ubuntu.png
 elif [[ "$TARGET" == "xfce" || "$TARGET" == "xfce-full" ]]; then
     apt-get remove -y gnome-bluetooth
     install_packages bluez bluez-tools
-    #Desktop background picture
-    ln -sf /usr/share/xfce4/backdrops/armsom-wallpaper.png /usr/share/xfce4/backdrops/xubuntu-wallpaper.png
+    ln -sf /usr/share/backgrounds/armsom/landscape.png /usr/share/xfce4/backdrops/xubuntu-wallpaper.png
 elif [ "$TARGET" == "server" ]; then
     install_packages bluez bluez-tools
 fi
